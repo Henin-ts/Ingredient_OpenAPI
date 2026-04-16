@@ -1,55 +1,45 @@
 package com.example.SpringIngredient.service;
 
-
 import com.example.SpringIngredient.dto.DishRequest;
 import com.example.SpringIngredient.entity.dish;
 import com.example.SpringIngredient.entity.dishTypeEnum;
-import com.example.SpringIngredient.repository.dishRepository;
-import jakarta.persistence.EntityNotFoundException;
-import lombok.AllArgsConstructor;
+import com.example.SpringIngredient.repository.DishDAO;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
-@AllArgsConstructor
 public class dishService {
 
-     private final dishRepository dishRepository;
+    private final DishDAO dishDAO;
 
-     public List<dish>  findAllDish(){
-         return dishRepository.findAll();
-     }
+    public dishService(DishDAO dishDAO) {
+        this.dishDAO = dishDAO;
+    }
 
+    public List<dish> findAllDish() {
+        return dishDAO.findAll();
+    }
 
     public List<dish> createDishes(List<DishRequest> requests) {
 
-        List<dish> result = new ArrayList<>();
+        return requests.stream().map(req -> {
 
-        for (DishRequest req : requests) {
-
-            if (dishRepository.existsByName(req.getName())) {
-                throw new RuntimeException(
-                        "Dish.name=" + req.getName() + " already exists"
-                );
+            if (dishDAO.existsByName(req.getName())) {
+                throw new RuntimeException("Dish.name=" + req.getName() + " already exists");
             }
 
             dish dish = new dish();
             dish.setName(req.getName());
-
-            // ⚠️ conversion String → Enum
-            dish.setDishType(dishTypeEnum.valueOf(req.getName()));
-
+            dish.setDishType(dishTypeEnum.valueOf(req.getName())); // ⚠️ même logique que toi
             dish.setPrice(req.getPrice());
 
-            result.add(dishRepository.save(dish));
-        }
+            return dishDAO.save(dish);
 
-        return result;
+        }).toList();
     }
 
     public List<dish> getFilteredDishes(Double priceUnder, Double priceOver, String name) {
-        return dishRepository.filterDishes(priceUnder, priceOver, name);
+        return dishDAO.filterDishes(priceUnder, priceOver, name);
     }
 }

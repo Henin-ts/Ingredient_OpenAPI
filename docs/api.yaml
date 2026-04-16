@@ -1,0 +1,202 @@
+openapi: 3.1.0
+info:
+  title: Ingredient API
+  description: API de gestion des ingrédients et mouvements de stock
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8081
+
+paths:
+  /ping:
+    get:
+      responses:
+        200:
+          description: Pong
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: pong
+
+  /ingredients:
+    get:
+      responses:
+        200:
+          description: Liste des ingrédients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ingredient'
+        500:
+          description: Erreur interne du serveur
+
+  /ingredients/{id}:
+    get:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 1
+      responses:
+        200:
+          description: Retourne une seul ingredient
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+        404:
+          description: Erreur 404
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Ingredient.id={id) is not found
+        500:
+          description: Internal server error
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /ingredients/{id}/stock:
+    get:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 1
+        - name: at
+          in: query
+          required: true
+          schema:
+            type: string
+          example: 2026-02-16T21:00:00.000000Z
+        - name: unit
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/UnitType'
+          example: KG
+      responses:
+        200:
+          description: Retourne le stockValue de l'ingredient avec path id et les parametres at et unit obligatoire
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockValue'
+        400:
+          description: Bad Request
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Either mandatory query parameter `at` or `unit` is not provided
+        404:
+          description: Erreur 404
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Ingredient.id={id) is not found
+        500:
+          description: Internal server error
+          content:
+            text/plain:
+              schema:
+                type: string
+
+components:
+  schemas:
+    Ingredient:
+      type: object
+      required:
+        - id
+        - name
+        - category
+        - price
+        - stockMovementList
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: "Laitue"
+        price:
+          type: number
+          format: float
+          example: 800.0
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        stockMovementList:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockMovement'
+          example: [ ]
+
+    StockMovement:
+      type: object
+      required:
+        - id
+        - stockValue
+        - type
+        - creationDatetime
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        stockValue:
+          $ref: '#/components/schemas/StockValue'
+        type:
+          $ref: '#/components/schemas/MovementType'
+        creationDatetime:
+          type: string
+          format: date-time
+          example: "2026-04-15T10:30:00.000Z"
+
+    StockValue:
+      type: object
+      required:
+        - quantity
+        - unit
+      properties:
+        quantity:
+          type: integer
+          format: int32
+          example: 50
+        unit:
+          $ref: '#/components/schemas/UnitType'
+
+    UnitType:
+      type: string
+      enum:
+        - KG
+        - L
+        - PCS
+      example: KG
+
+    MovementType:
+      type: string
+      enum:
+        - IN
+        - OUT
+      example: IN
+
+    CategoryEnum:
+      type: string
+      enum:
+        - VEGETABLE
+        - MARINE
+        - DAIRY
+        - OTHER
+      example: VEGETABLE
